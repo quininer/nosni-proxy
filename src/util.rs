@@ -11,27 +11,6 @@ pub static REMOTE_SESSION_CACHE: Lazy<rustls::client::Resumption> =
     Lazy::new(|| rustls::client::Resumption::in_memory_sessions(64));
 
 #[derive(Debug)]
-pub struct ZlibDecompressor;
-
-impl CertDecompressor for ZlibDecompressor {
-    fn decompress(
-        &self,
-        input: &[u8],
-        output: &mut [u8],
-    ) -> Result<(), DecompressionFailed> {
-        fdeflate::Decompressor::new().read(input, output, 0, true)
-            .ok()
-            .filter(|(_consumed, produced)| *produced == output.len())
-            .map(drop)
-            .ok_or(DecompressionFailed)
-    }
-
-    fn algorithm(&self) -> CertificateCompressionAlgorithm {
-        CertificateCompressionAlgorithm::Zlib
-    }
-}
-
-#[derive(Debug)]
 pub struct ZstdDecompressor;
 
 impl CertDecompressor for ZstdDecompressor {

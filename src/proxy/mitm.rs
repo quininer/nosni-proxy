@@ -12,6 +12,7 @@ use tokio::net::TcpStream;
 use tokio::time::timeout;
 use tokio::io::copy_bidirectional;
 use tokio_rustls::{ rustls, TlsConnector, client::TlsStream };
+use tokio_rustls::rustls::compress::{ ZLIB_DECOMPRESSOR, BROTLI_DECOMPRESSOR };
 
 use futures::future::{ self, FutureExt, TryFutureExt };
 use futures::stream::{ self, StreamExt };
@@ -22,7 +23,7 @@ use tower_happy_eyeballs::HappyEyeballsLayer;
 use mitmca::CertStore;
 use crate::proxy::{ socks5, Shared };
 use crate::config::{ StrOrList, Rule };
-use crate::util::{ ZlibDecompressor, ZstdDecompressor, LOCAL_SESSION_CACHE, REMOTE_SESSION_CACHE };
+use crate::util::{ ZstdDecompressor, LOCAL_SESSION_CACHE, REMOTE_SESSION_CACHE };
 
 
 static LOCAL_ALPN_CACHE: Lazy<RwLock<HashMap<String, Vec<Vec<u8>>>>> =
@@ -240,7 +241,7 @@ async fn build_tls_connector(shared: &Shared, server_name: &str)
         rule.sni.is_some()
     };
     tls_config.resumption = REMOTE_SESSION_CACHE.clone();
-    tls_config.cert_decompressors = vec![&ZlibDecompressor, &ZstdDecompressor];
+    tls_config.cert_decompressors = vec![ZLIB_DECOMPRESSOR, BROTLI_DECOMPRESSOR, &ZstdDecompressor];
 
     Ok((TlsConnector::from(Arc::new(tls_config)), dnsname))
 }

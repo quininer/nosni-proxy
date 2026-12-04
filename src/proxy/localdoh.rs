@@ -9,10 +9,11 @@ use hyper::body::Incoming;
 use hyper::client::conn::http2::SendRequest;
 use hyper_util::rt::{ TokioExecutor, TokioTimer, TokioIo };
 use tokio_rustls::{ rustls, TlsConnector, TlsAcceptor };
+use tokio_rustls::rustls::compress::{ ZLIB_DECOMPRESSOR, BROTLI_DECOMPRESSOR };
 
 use mitmca::CertStore;
 use crate::config::{Doh, LocalDoh};
-use crate::util::{ ZlibDecompressor, ZstdDecompressor, LOCAL_SESSION_CACHE, REMOTE_SESSION_CACHE };
+use crate::util::{ ZstdDecompressor, LOCAL_SESSION_CACHE, REMOTE_SESSION_CACHE };
 
 
 pub struct Proxy {
@@ -47,7 +48,7 @@ impl Proxy {
             tls_config.enable_sni = doh_config.sni;
             tls_config.enable_early_data = true;
             tls_config.resumption = REMOTE_SESSION_CACHE.clone();
-            tls_config.cert_decompressors = vec![&ZlibDecompressor, &ZstdDecompressor];
+            tls_config.cert_decompressors = vec![ZLIB_DECOMPRESSOR, BROTLI_DECOMPRESSOR, &ZstdDecompressor];
             TlsConnector::from(Arc::new(tls_config))
         };
 

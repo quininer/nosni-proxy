@@ -151,12 +151,12 @@ impl Options {
         let builder = conn::http2::Builder::new(TokioExecutor::new());
         let (mut sender, conn) = builder.handshake::<_, String>(stream)
             .await
-            .map_err(|err| io::Error::new(io::ErrorKind::Other, err))?;
+            .map_err(io::Error::other)?;
 
         tokio::spawn(conn.map_err(|err| eprintln!("conn error: {:?}", err)));
 
         let response = sender.send_request(request)
-            .map_err(|err| io::Error::new(io::ErrorKind::Other, err))
+            .map_err(io::Error::other)
             .await?;
 
         let (parts, mut body) = response.into_parts();
