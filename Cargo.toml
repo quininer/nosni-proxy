@@ -10,7 +10,7 @@ license = "CC0-1.0"
 members = [ "mitmca", "hook" ]
 
 [workspace.dependencies]
-rcgen = { git = "https://github.com/quininer/rcgen", branch = "signbyparams" }
+rcgen = { version = "0.14", default-features = false, features = [ "aws_lc_rs", "pem" ] }
 rustls = { version = "0.23", default-features = false, features = [ "std" ] }
 rand = "0.10"
 

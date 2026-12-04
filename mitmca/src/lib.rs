@@ -7,8 +7,7 @@ use cache_2q::Cache;
 
 
 pub struct Entry {
-    kp: rcgen::KeyPair,
-    params: rcgen::CertificateParams,
+    issuer: rcgen::Issuer<'static, rcgen::KeyPair>,
     skder: rustls::pki_types::PrivateKeyDer<'static>
 }
 
@@ -65,8 +64,8 @@ impl Entry {
             .map_err(Error::LoadCerts)?
             .clone_key();
         let kp = rcgen::KeyPair::try_from(&skder)?;
-        let params = rcgen::CertificateParams::from_ca_cert_pem(cert_input)?;
-        Ok(Entry { kp, params, skder })
+        let issuer = rcgen::Issuer::from_ca_cert_pem(cert_input, kp)?;
+        Ok(Entry { issuer, skder })
     }
 
     pub fn make(&self, cn: &str) -> Result<rustls::pki_types::CertificateDer<'static>, Error> {
@@ -84,7 +83,7 @@ impl Entry {
             params.not_after = *today + Duration::weeks(1);
         });
 
-        let cert = params.signed_by2(&self.kp, &self.params, &self.kp)?;
+        let cert = params.signed_by(self.issuer.key(), &self.issuer)?;
 
         Ok(cert.into())
     }
@@ -127,11 +126,12 @@ fn test_mitmca() {
     params.distinguished_name.push(rcgen::DnType::OrganizationName, "MITM CA");
     params.distinguished_name.push(rcgen::DnType::CommonName, "MITM CA");
     params.is_ca = rcgen::IsCa::Ca(rcgen::BasicConstraints::Unconstrained);
-    let ca_cert = params.clone().self_signed(&kp).unwrap();
+    let ca_cert = params.self_signed(&kp).unwrap();
     let skder = rustls::pki_types::PrivateKeyDer::try_from(kp.serialized_der()).unwrap();
     let skder = skder.clone_key();
 
-    let entry = Entry { kp, params, skder };
+    let issuer = rcgen::Issuer::from_ca_cert_der(ca_cert.der(), kp).unwrap();
+    let entry = Entry { issuer, skder };
 
     let ca_cert_der = ca_cert.der();
     let trust_anchor = webpki::anchor_from_trusted_cert(ca_cert_der).unwrap();
