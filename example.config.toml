@@ -1,6 +1,6 @@
 [mitm]
 bind = "127.0.0.1:1087"
-alpn = "h2, http%2F1.1"
+alpn = [ "h2", "http/1.1" ]
 cert = "./ca-cert.pem"
 key = "./ca.pem"
 
@@ -9,12 +9,17 @@ bind = "127.0.0.1:1077"
 size = [50, 120]
 delay = [100, 300]
 
+[localdoh]
+name = "dns.localhost"
+bind = "127.0.0.1:1099"
+
 [doh]
 addr = "127.0.0.1:443"
 name = "your-doh-server"
-sni = false
+sni = false          # the DoH server is addressed by IP
 dnssec = true
 
 [mapping]
-"your.domain" = { sni = "fake.domain", addr = "127.0.0.1" }
-"your2.domain" = { addr = "your3.domain", alpn = [ "http/1.1" ] }
+"your.domain" = { sni = "fake.domain" }                            # needs this SNI upstream
+"your2.domain" = { addr = "your3.domain", alpn = [ "http/1.1" ] }  # resolve via another name
+"your4.domain" = { sni = "x", force-no-sni = true }                # rule has sni, but keep it off
